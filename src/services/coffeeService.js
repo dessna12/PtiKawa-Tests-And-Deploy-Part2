@@ -1,5 +1,8 @@
 const { readData, writeData } =require('../utils/fileDB.js')
 const { calculateOrderPrice, canAffordOrder, applyDiscount } = require('./orderService.js')
+// const db = require('../utils/db.js');
+const { getOrdersByUserId, createOrder } = require('../repositories/orderRepository.js');
+const { updateUserCredit } = require('../repositories/userRepository.js');
 
 const coffeeMenu = {
   espresso: 2,
@@ -31,43 +34,38 @@ async function createCoffeeOrder(user, orderData) {
   const error = validateOrder(orderData);
   if (error) return { error };
 
-  // Calcul du total et application remise
   const rawTotal = calculateOrderPrice(orderData.items);
   const total = applyDiscount(rawTotal);
-  
+
   if (!canAffordOrder(user, total)) {
     return { error: 'Insufficient credit' };
   }
 
-  const orders = await readData('orders.json');
-  const now = new Date().toISOString();
-
   const oneHourAgo = Date.now() - 3600000;
-  const recentOrders = orders.filter(o => o.userId === user.id && new Date(o.createdAt).getTime() > oneHourAgo);
-  if (recentOrders.length >= maxOrdersPerHour) return { error: 'Order limit reached' };
+  const recentOrders = await db('orders')
+    .where('userId', user.id)
+    .andWhere('createdAt', '>', new Date(oneHourAgo).toISOString());
+
+  if (recentOrders.length >= maxOrdersPerHour) {
+    return { error: 'Order limit reached' };
+  }
 
   const newOrder = {
-    id: orders.length + 1,
     userId: user.id,
-    items: orderData.items,
+    items: JSON.stringify(orderData.items),
     total,
-    createdAt: now
+    createdAt: new Date().toISOString()
   };
 
-  orders.push(newOrder);
-  await writeData('orders.json', orders);
+  const [order] = await createOrder(newOrder);
 
-  const users = await readData('users.json');
-  const userIndex = users.findIndex(u => u.id === user.id);
-  users[userIndex].credit -= total;
-  await writeData('users.json', users);
+  await updateUserCredit(user.id, user.credit - total);
 
-  return newOrder;
+  return { id: order.id, ...newOrder, items: orderData.items };
 }
 
 async function getCoffeeOrders(userId) {
-  const orders = await readData('orders.json');
-  return orders.filter(o => o.userId === userId);
+  return getOrdersByUserId(userId);
 }
 
 module.exports = {

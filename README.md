@@ -1,73 +1,101 @@
-# ☕ PtitKawa — Partie 4 : Tests integration API
+# ☕ PtitKawa — Partie 5 : Tests integration Base de données
 
-Dans ce TP, vous allez apprendre à :
+## 📚 Contexte
 
-1. Écrire des **tests d’intégration** pour vos routes Express.
-2. Vérifier que les réponses HTTP et le contenu JSON sont corrects.
-3. Tester les routes protégées par un **token JWT**.
-4. (Bonus) Tester votre **authController**.
+Dans ce TP, vous allez manipuler une base de données MySQL représentant un système simple de gestion de café, avec des utilisateurs, des commandes (`orders`) et des articles de commande (`order_items`).
 
----
+Vous utiliserez **Knex.js** pour interagir avec la base, et **Jest** pour écrire des tests automatisés qui vérifient que vos opérations CRUD fonctionnent correctement.
 
-## 🎯 Objectif du TP
+L’objectif est de bien comprendre comment :
 
-Vous devez compléter les **TODO** du fichier de test pour :
-
-- Tester **POST /orders** :
-  - ✅ Cas valide : création de commande → doit retourner **201** et un **id**
-  - ❌ Cas invalide : commande incorrecte → doit retourner **400** et un **error**
-
-- Tester **GET /orders** :
-  - ✅ Vérifier que la route retourne **200** et un **tableau**
-
-- Tester **POST /credit/recharge** :
-  - ✅ Cas valide : recharge de crédit → doit retourner **200** et une propriété **credit**
-  - ❌ Cas invalide : montant négatif → doit retourner **400** et un **error**
+- nettoyer les données avant chaque test (pour éviter les conflits)
+- insérer, lire, modifier, supprimer des données en base
+- tester les relations entre tables (ex : commandes liées aux utilisateurs, items liés aux commandes)
 
 ---
 
-## 📝 Étapes à suivre
+## 🏗️ Structure des tables
 
-1. **Complétez les TODO** dans l’ordre :
+- `users` : utilisateurs du café (`id`, `username`, `password`, `credit`)
+- `orders` : commandes passées par les utilisateurs (`id`, `userId`, `total`, `createdAt`)
+- `order_items` : articles de chaque commande (`id`, `orderId`, `name`, `price`)
 
-- `TODO 1 → 4` : POST `/orders` valide
-- `TODO 5 → 7` : POST `/orders` invalide
-- `TODO 8 → 9` : GET `/orders`
-- `TODO 10 → 12` : POST `/credit/recharge` valide
-- `TODO 13 → 14` : POST `/credit/recharge` invalide
+La relation entre `orders` et `users` est définie par `userId`.  
+Chaque commande peut avoir plusieurs `order_items` liés par `orderId`.
 
-2. **Exécutez vos tests** :
+---
 
-```bash
-npm test
+## ⚙️ Ce que fait le fichier `tests/integration/db/db.test.js`
+
+### Setup
+
+- Avant chaque test (`beforeEach`), on **vide les tables** (`order_items`, `orders`, `users`) dans le bon ordre, en désactivant temporairement les contraintes FK, pour repartir d’une base propre.
+
+- Après tous les tests, on ferme la connexion à la base (`afterAll`).
+
+### Tests réalisés
+
+- ✔️ Vérifier que les tables sont vides après nettoyage (ex : `users` vide).
+- ✔️ Insérer un utilisateur, vérifier qu’il existe et que ses champs sont corrects.
+- ✔️ Lire un utilisateur existant.
+- ✔️ Mettre à jour le crédit d’un utilisateur.
+- ✔️ Supprimer un utilisateur.
+- ✔️ Créer une commande liée à un utilisateur, insérer ses items, et vérifier la cohérence des données.
+- ✔️ Lire toutes les commandes et leurs items d’un utilisateur.
+
+---
+
+## 📝 Avant de commencer
+
+### Création d’une base de test MySQL
+
+Pour isoler vos tests, créez une base dédiée, par exemple `ptitkawa_test` :
+Un fichier `init_test.sql`vous est fourni
+
+### Configuration de l’environnement de test
+
+Créez un fichier .env.test à la racine de votre projet avec les variables de connexion à la base du projet :
+
+```
+DB_HOST=localhost
+DB_USER=root
+DB_PASSWORD=VOTREMOTDEPASSEACHANGERHEIN!
+DB_NAME=ptitkawa_test
 ```
 
-## 💡 Conseils
+## 🚦 Comment avancer sur ce TP
 
-- request(app).post('/orders') permet d’appeler directement l’API dans vos tests sans lancer le serveur.
+### Lisez bien les tests existants
 
-- Pour envoyer un token, utilisez :
-  ```js
-  .set('Authorization', validToken)
-  ```
+Les tests contiennent des commentaires `//TODO` où vous devez compléter les assertions ou actions manquantes.
 
-- Pour envoyer un body JSON, utilisez :
-  ```js 
-  .send(orderData)
-  ```
+Exemple pour vider une table :
 
-- Pour vérifier le contenu d’une réponse :
-  ```
-  expect(res.statusCode).toBe(201);
-  expect(res.body).toHaveProperty('id');
-  ```
+```js
+//TODO : Vider la table orders
+await db('orders').truncate();
+```
 
-## ⭐ Bonus : Tester l’AuthController
+Ou pour vérifier un champ :
+```js
+//TODO : Vérifier que l'utilisateur a bien été créé avec valeur
+expect(user.username).toBe('value');
+```
 
-Si vous avez fini avant la fin du TP, créez un fichier tests/integration/authController.test.js et testez :
+## Conseils pratiques
 
-- POST /auth/login avec des identifiants valides → doit retourner un token
+Pour les assertions sur les colonnes DECIMAL, convertissez la valeur en nombre avec `parseFloat()` avant d’utiliser `.toBeCloseTo()`.
+Exemple
+```js
+expect(parseFloat(order.total)).toBeCloseTo(5.5);
+```
 
-- POST /auth/login avec des identifiants invalides → doit retourner 401 ou 400
+Respectez l’ordre de nettoyage des tables dans beforeEach : d’abord désactivation des contraintes FK, vider order_items, puis orders, puis users, puis réactivation des contraintes.
 
-- Accédez à /orders sans token → doit retourner 401
+Lancez vos tests fréquemment en ciblant uniquement ce fichier :
+
+```bash
+npx jest tests/integration/db/db.test.js
+```
+
+Ne modifiez pas la structure des tables. Concentrez-vous sur la logique CRUD et les assertions dans les tests.

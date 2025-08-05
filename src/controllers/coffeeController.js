@@ -1,6 +1,6 @@
 const { recharge } =require( '../services/creditService.js')
 const { createCoffeeOrder, getCoffeeOrders } = require('../services/coffeeService.js');
-
+const { getUserById, updateUserCredit } = require('../repositories/userRepository.js');
 
 async function createOrder(req, res) {
   const user = req.user;

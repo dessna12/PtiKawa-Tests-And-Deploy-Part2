@@ -28,7 +28,23 @@ Vous devez compléter les **TODO** du fichier de test pour :
 
 ## 📝 Étapes à suivre
 
-1. **Complétez les TODO** dans l’ordre :
+1. **Renommez votre .env.example en .env** et compléter le SECRET_TOKEN de votre choix.
+
+2. Lancer l'application avec `npm run start`
+
+3. Générer un token en suivant les routes /login et en complétant d'un utilisateur déjà présent 
+
+```json
+{ 
+    "username" : "alice",
+    "passord" : "secret123"
+}
+```
+
+4. Remplacer le token par un valide dans `coffeeController.test.js` après Bearer. Attention à chaque fois que vous redémarrez l'application il faudra regénérer un token. 
+
+
+5. **Complétez les TODO** dans l’ordre :
 
 - `TODO 1 → 4` : POST `/orders` valide
 - `TODO 5 → 7` : POST `/orders` invalide
@@ -36,7 +52,7 @@ Vous devez compléter les **TODO** du fichier de test pour :
 - `TODO 10 → 12` : POST `/credit/recharge` valide
 - `TODO 13 → 14` : POST `/credit/recharge` invalide
 
-2. **Exécutez vos tests** :
+6. **Exécutez vos tests** :
 
 ```bash
 npm test

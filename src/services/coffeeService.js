@@ -7,7 +7,7 @@ const coffeeMenu = {
   cappuccino: 4,
   ristretto: 1.8
 };
-const maxOrdersPerHour = 3;
+const maxOrdersPerHour = 100;
 
 function validateOrder(orderData) {
   if (!Array.isArray(orderData.items) || orderData.items.length === 0) {
